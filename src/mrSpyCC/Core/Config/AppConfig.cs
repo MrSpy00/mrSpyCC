@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using mrSpyCC.Core.Engine;
+using mrSpyCC.Core.Input;
 
 namespace mrSpyCC.Core.Config;
 
@@ -163,4 +164,11 @@ public sealed class AppConfig
     public bool AutoStartWithWindows { get; set; } = false;
     public List<string> FavoriteEffectIds { get; set; } = ["wave", "living_eyes", "dino_run", "virtual_pet", "snake", "fluid", "black_hole"];
     public List<ProfileModel> Profiles { get; set; } = new();
+
+    // Global kısayollar: eylem kimliği -> tuş kombinasyonu ("Ctrl+Alt+L" gibi)
+    public Dictionary<string, string> Hotkeys { get; set; } = HotkeyActions.CreateDefaults();
+
+    // Kullanıcı ışıkları kapattığında geri açılacak son parlaklık değeri
+    public int LastNonZeroBrightness { get; set; } = 100;
 }
+

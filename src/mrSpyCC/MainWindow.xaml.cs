@@ -12,6 +12,7 @@ using System.Windows.Media;
 using System.Windows.Threading;
 using mrSpyCC.Core.Effects;
 using mrSpyCC.Core.Engine;
+using mrSpyCC.Core.Input;
 using mrSpyCC.Core.KeyMatrix;
 using mrSpyCC.UI.Tray;
 using mrSpyCC.UI.ViewModels;
@@ -114,6 +115,9 @@ public partial class MainWindow : Window
     private readonly MainViewModel _vm;
     private readonly TrayIconManager _tray;
     private readonly DispatcherTimer _wpmTimer;
+    private readonly GlobalHotkeyManager _hotkeys = new();
+    private readonly System.Collections.ObjectModel.ObservableCollection<HotkeyRow> _hotkeyRows = new();
+    private HotkeyRow? _capturingHotkey;
 
     public MainWindow()
     {
@@ -177,6 +181,14 @@ public partial class MainWindow : Window
         ClampWindowToWorkArea();
         UpdateResponsiveLayout();
         SyncActiveEffectControlsUI();
+
+        // Global kısayollar + ses motoru durumu
+        LoadHotkeyRows();
+        _vm.HotkeysChanged += ApplyHotkeys;
+        _vm.AudioStatusChanged += UpdateAudioStatusUi;
+        _vm.LightsToggled += _ => UpdateLightsUi();
+        UpdateLightsUi();
+        UpdateAudioStatusUi();
     }
 
     private void PopulateStudioPaletteCards()
@@ -250,6 +262,218 @@ public partial class MainWindow : Window
         SyncActiveEffectControlsUI();
     }
 
+    /// <summary>Kısayol listesindeki bir satır (DataTemplate bağlaması).</summary>
+    public sealed class HotkeyRow : System.ComponentModel.INotifyPropertyChanged
+    {
+        private string _gesture = string.Empty;
+        private string _buttonText = "Değiştir";
+
+        public string ActionId { get; init; } = string.Empty;
+        public string Label { get; init; } = string.Empty;
+
+        public string Gesture
+        {
+            get => _gesture;
+            set
+            {
+                if (_gesture == value) return;
+                _gesture = value;
+                PropertyChanged?.Invoke(this, new System.ComponentModel.PropertyChangedEventArgs(nameof(Gesture)));
+            }
+        }
+
+        public string ButtonText
+        {
+            get => _buttonText;
+            set
+            {
+                if (_buttonText == value) return;
+                _buttonText = value;
+                PropertyChanged?.Invoke(this, new System.ComponentModel.PropertyChangedEventArgs(nameof(ButtonText)));
+            }
+        }
+
+        public event System.ComponentModel.PropertyChangedEventHandler? PropertyChanged;
+    }
+
+    private void LoadHotkeyRows()
+    {
+        _hotkeyRows.Clear();
+        foreach (var (id, label, _) in HotkeyActions.All)
+        {
+            string gesture = _vm.GetHotkey(id);
+            _hotkeyRows.Add(new HotkeyRow
+            {
+                ActionId = id,
+                Label = label,
+                Gesture = string.IsNullOrWhiteSpace(gesture) ? "—" : gesture
+            });
+        }
+
+        // Sistem sekmesi henüz oluşturulmamış olabilir (WPF TabItem içeriği tembel oluşturulur)
+        if (HotkeyList != null)
+        {
+            HotkeyList.ItemsSource = _hotkeyRows;
+        }
+    }
+
+    private void ApplyHotkeys()
+    {
+        if (!_hotkeys.IsInitialized)
+        {
+            // Pencere tutamacı hazır olmadan çağrıldı: UI'ya hata yazma, sadece bekle
+            return;
+        }
+
+        var failed = _hotkeys.Apply(_vm.HotkeyBindings);
+
+        foreach (var row in _hotkeyRows)
+        {
+            string gesture = _vm.GetHotkey(row.ActionId);
+            bool ok = !failed.Contains(row.ActionId);
+            row.Gesture = string.IsNullOrWhiteSpace(gesture) ? "—" : (ok ? gesture : $"{gesture} ⚠");
+        }
+
+        UpdateHotkeyUi(failed);
+    }
+
+    private void UpdateHotkeyUi(System.Collections.Generic.List<string> failed)
+    {
+        if (HotkeyFeedbackText == null) return;
+
+        if (failed.Count > 0)
+        {
+            var names = failed.Select(HotkeyActions.LabelFor);
+            HotkeyFeedbackText.Foreground = new SolidColorBrush(Color.FromRgb(251, 146, 60));
+            HotkeyFeedbackText.Text =
+                $"⚠ Şu kısayollar başka bir uygulama tarafından kullanılıyor, atanamadı: {string.Join(", ", names)}";
+        }
+        else
+        {
+            HotkeyFeedbackText.Foreground = new SolidColorBrush(Color.FromRgb(74, 222, 128));
+            HotkeyFeedbackText.Text = "✓ Tüm global kısayollar etkin.";
+        }
+    }
+
+    private void ChangeHotkey_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button btn || btn.Tag is not string actionId) return;
+
+        if (_capturingHotkey != null)
+        {
+            _capturingHotkey.ButtonText = "Değiştir";
+        }
+
+        _capturingHotkey = _hotkeyRows.FirstOrDefault(r => r.ActionId == actionId);
+        if (_capturingHotkey == null) return;
+
+        _capturingHotkey.ButtonText = "Tuşa basın...";
+        if (HotkeyFeedbackText != null)
+        {
+            HotkeyFeedbackText.Foreground = new SolidColorBrush(Color.FromRgb(125, 211, 252));
+            HotkeyFeedbackText.Text = $"⌨️ '{_capturingHotkey.Label}' için bir tuş kombinasyonuna basın. [Esc] ile iptal edebilirsiniz.";
+        }
+        Focus();
+    }
+
+    private void ResetHotkeys_Click(object sender, RoutedEventArgs e)
+    {
+        if (_capturingHotkey != null)
+        {
+            _capturingHotkey.ButtonText = "Değiştir";
+            _capturingHotkey = null;
+        }
+
+        _vm.ResetHotkeysToDefaults();
+        LoadHotkeyRows();
+        ApplyHotkeys();
+    }
+
+    /// <summary>Kısayol yakalama modunda tuş basımını işler.</summary>
+    private bool HandleHotkeyCapture(KeyEventArgs e)
+    {
+        if (_capturingHotkey == null) return false;
+
+        Key key = e.Key == Key.System ? e.SystemKey : e.Key;
+
+        if (key == Key.Escape)
+        {
+            _capturingHotkey.ButtonText = "Değiştir";
+            _capturingHotkey = null;
+            if (HotkeyFeedbackText != null)
+            {
+                HotkeyFeedbackText.Foreground = new SolidColorBrush(Color.FromRgb(148, 163, 184));
+                HotkeyFeedbackText.Text = "Kısayol ataması iptal edildi.";
+            }
+            e.Handled = true;
+            return true;
+        }
+
+        if (HotkeyParser.IsModifierOnly(key))
+        {
+            e.Handled = true;
+            return true;
+        }
+
+        ModifierKeys modifiers = Keyboard.Modifiers;
+        if (modifiers == ModifierKeys.None)
+        {
+            if (HotkeyFeedbackText != null)
+            {
+                HotkeyFeedbackText.Foreground = new SolidColorBrush(Color.FromRgb(251, 146, 60));
+                HotkeyFeedbackText.Text = "⚠ Ctrl, Alt, Shift veya Win tuşlarından en az birini kullanın.";
+            }
+            e.Handled = true;
+            return true;
+        }
+
+        var target = _capturingHotkey;
+        string gesture = HotkeyParser.Format(modifiers, key);
+
+        _vm.UpdateHotkey(target.ActionId, gesture);
+        _capturingHotkey = null;
+        target.ButtonText = "Değiştir";
+        ApplyHotkeys();
+
+        e.Handled = true;
+        return true;
+    }
+
+    private void RetryAudio_Click(object sender, RoutedEventArgs e)
+    {
+        _vm.RetryAudioCapture();
+        UpdateAudioStatusUi();
+    }
+
+    private void UpdateAudioStatusUi()
+    {
+        if (AudioEngineBadge == null || AudioEngineBadgeText == null || AudioEngineDescText == null) return;
+
+        if (!_vm.AudioEngineAvailable)
+        {
+            AudioEngineBadge.Background = new SolidColorBrush(Color.FromRgb(42, 24, 14));
+            AudioEngineBadge.BorderBrush = new SolidColorBrush(Color.FromRgb(249, 115, 22));
+            AudioEngineBadgeText.Foreground = new SolidColorBrush(Color.FromRgb(251, 146, 60));
+            AudioEngineBadgeText.Text = "⚠ Kullanılamıyor";
+        }
+        else if (_vm.AudioEngineIsReal)
+        {
+            AudioEngineBadge.Background = new SolidColorBrush(Color.FromRgb(16, 38, 28));
+            AudioEngineBadge.BorderBrush = new SolidColorBrush(Color.FromRgb(34, 197, 94));
+            AudioEngineBadgeText.Foreground = new SolidColorBrush(Color.FromRgb(74, 222, 128));
+            AudioEngineBadgeText.Text = "✓ Gerçek Spektrum";
+        }
+        else
+        {
+            AudioEngineBadge.Background = new SolidColorBrush(Color.FromRgb(20, 30, 52));
+            AudioEngineBadge.BorderBrush = new SolidColorBrush(Color.FromRgb(56, 189, 248));
+            AudioEngineBadgeText.Foreground = new SolidColorBrush(Color.FromRgb(125, 211, 252));
+            AudioEngineBadgeText.Text = "✓ Genlik Ölçer";
+        }
+
+        AudioEngineDescText.Text = _vm.AudioEngineStatusText;
+    }
+
     private void Window_SizeChanged(object sender, SizeChangedEventArgs e)
     {
         UpdateResponsiveLayout();
@@ -300,6 +524,12 @@ public partial class MainWindow : Window
 
     private void Window_PreviewKeyDown(object sender, KeyEventArgs e)
     {
+        // Kısayol atama modu aktifse tuşu yakala ve diğer işleyicilere bırakma
+        if (HandleHotkeyCapture(e))
+        {
+            return;
+        }
+
         // Prevent accidental mode changes or list jumps when pressing 'M' or any character key
         if (e.OriginalSource is not TextBox)
         {
@@ -408,6 +638,14 @@ public partial class MainWindow : Window
     private void MainTabControl_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (e.Source != MainTabControl) return;
+
+        // WPF TabItem içerikleri tembel oluşturulur: sekmeye ilk girişte kısayol listesini bağla
+        if (MainTabControl.SelectedIndex == 2 && HotkeyList != null && HotkeyList.ItemsSource == null)
+        {
+            HotkeyList.ItemsSource = _hotkeyRows;
+            UpdateAudioStatusUi();
+            UpdateHotkeyUi([]);
+        }
 
         if (MainTabControl.SelectedIndex == 1)
         {
@@ -1247,13 +1485,40 @@ public partial class MainWindow : Window
     {
         Dispatcher.Invoke(() =>
         {
-            _vm.Brightness = _vm.Brightness > 0 ? 0 : 100;
+            bool on = _vm.ToggleLights();
+            _vm.OnLightsToggledByHotkey(on);
+            UpdateLightsUi();
         });
+    }
+
+    /// <summary>Işık anahtarının görsel durumunu günceller.</summary>
+    private void UpdateLightsUi()
+    {
+        bool on = _vm.LightsOn;
+        if (LightsToggleBtn != null)
+        {
+            LightsToggleBtn.Content = on ? "💡" : "🔌";
+            LightsToggleBtn.ToolTip = on
+                ? "Işıkları kapat (Ctrl+Alt+L)"
+                : "Işıkları aç (Ctrl+Alt+L)";
+            LightsToggleBtn.Foreground = on
+                ? (Brush)FindResource("AccentCyanBrush")
+                : new SolidColorBrush(Color.FromRgb(248, 113, 113));
+        }
+        _tray.SetLightsState(on);
+    }
+
+    private void LightsToggleBtn_Click(object sender, RoutedEventArgs e)
+    {
+        bool on = _vm.ToggleLights();
+        _vm.OnLightsToggledByHotkey(on);
+        UpdateLightsUi();
     }
 
     private void OnExitApp()
     {
         _wpmTimer.Stop();
+        _hotkeys.Dispose();
         _tray.Dispose();
         _vm.Dispose();
         Application.Current.Shutdown();
@@ -1288,6 +1553,16 @@ public partial class MainWindow : Window
             HwndSource.FromHwnd(hwnd)?.AddHook(WindowProc);
             ClampWindowToWorkArea();
             UpdateResponsiveLayout();
+
+            // Global kısayolları pencere tutamacı hazır olduğunda kaydet
+            _hotkeys.Initialize(hwnd);
+            _hotkeys.ActionTriggered += actionId => Dispatcher.BeginInvoke(() =>
+            {
+                _vm.ExecuteHotkeyAction(actionId);
+                UpdateLightsUi();
+            });
+            ApplyHotkeys();
+            UpdateAudioStatusUi();
 
             if (_hIconHolder == null && !string.IsNullOrEmpty(Environment.ProcessPath) && System.IO.File.Exists(Environment.ProcessPath))
             {

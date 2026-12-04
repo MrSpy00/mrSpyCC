@@ -598,8 +598,26 @@
                         </Border>
                     </WrapPanel>
 
-                    <!-- Right: Window Controls (Settings Gear, Minimize, Maximize/Restore, Close) -->
+                    <!-- Right: Window Controls (Lights, Settings Gear, Minimize, Maximize/Restore, Close) -->
                     <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                        <!-- Lights Master Toggle -->
+                        <Button x:Name="LightsToggleBtn" Click="LightsToggleBtn_Click" Width="34" Height="30" Margin="0,0,6,0"
+                                Background="Transparent" BorderThickness="0" Cursor="Hand" Foreground="#00F0FF"
+                                Content="💡" FontSize="14" ToolTip="Işıkları aç / kapat (Ctrl+Alt+L)">
+                            <Button.Template>
+                                <ControlTemplate TargetType="Button">
+                                    <Border x:Name="Bg" CornerRadius="6" Background="{TemplateBinding Background}">
+                                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter TargetName="Bg" Property="Background" Value="#252E4B"/>
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Button.Template>
+                        </Button>
+
                         <!-- Settings Gear Button -->
                         <Button x:Name="SettingsGearBtn" Click="SettingsGearBtn_Click" Width="34" Height="30" Margin="0,0,12,0" Background="Transparent"
                                 BorderThickness="0" Cursor="Hand" Foreground="#CBD5E1" Content="⚙" FontSize="14" ToolTip="mrSpyCC PRO Hakkında &amp; Sistem Bilgisi">
@@ -1419,6 +1437,76 @@
                                                     </StackPanel>
                                                     <CheckBox Grid.Column="1" Style="{StaticResource ToggleSwitchStyle}" IsChecked="{Binding AutoStartEnabled}" VerticalAlignment="Center"/>
                                                 </Grid>
+                                            </Border>
+
+                                            <!-- Ses Motoru Durumu & Yeniden Deneme -->
+                                            <Border Background="{StaticResource CardSubBgBrush}" CornerRadius="10" Padding="16" Margin="0,0,0,16" BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="1">
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="*"/>
+                                                        <ColumnDefinition Width="Auto"/>
+                                                    </Grid.ColumnDefinitions>
+                                                    <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
+                                                        <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                                                            <TextBlock Text="🎵 Ses Reaktif Motoru" FontWeight="Bold" FontSize="13.5" Foreground="#F8FAFC"/>
+                                                            <Border x:Name="AudioEngineBadge" Background="#161B2E" BorderBrush="#252F50" BorderThickness="1" CornerRadius="4" Padding="6,1" Margin="8,0,0,0" VerticalAlignment="Center">
+                                                                <TextBlock x:Name="AudioEngineBadgeText" Text="Kontrol Ediliyor..." FontSize="10" FontWeight="SemiBold" Foreground="#94A3B8"/>
+                                                            </Border>
+                                                        </StackPanel>
+                                                        <TextBlock x:Name="AudioEngineDescText" Text="{Binding AudioEngineStatusText}"
+                                                                   Foreground="{StaticResource TextMutedBrush}" FontSize="11.5" TextWrapping="Wrap"/>
+                                                    </StackPanel>
+                                                    <Button Grid.Column="1" Content="🔄 Yeniden Dene" Click="RetryAudio_Click"
+                                                            Style="{StaticResource CyberButton}" VerticalAlignment="Center" Padding="12,7" FontSize="11"/>
+                                                </Grid>
+                                            </Border>
+
+                                            <!-- Global Kısayollar (Keybinds) -->
+                                            <Border Background="{StaticResource CardSubBgBrush}" CornerRadius="10" Padding="16" Margin="0,0,0,16" BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="1">
+                                                <StackPanel>
+                                                    <Grid Margin="0,0,0,4">
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="*"/>
+                                                            <ColumnDefinition Width="Auto"/>
+                                                        </Grid.ColumnDefinitions>
+                                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                            <TextBlock Text="⌨️ Global Kısayollar" FontWeight="Bold" FontSize="13.5" Foreground="#F8FAFC"/>
+                                                            <Border Background="#161B2E" BorderBrush="#252F50" BorderThickness="1" CornerRadius="4" Padding="6,1" Margin="8,0,0,0" VerticalAlignment="Center">
+                                                                <TextBlock Text="Oyun içinde de çalışır" FontSize="10" FontWeight="SemiBold" Foreground="#7DD3FC"/>
+                                                            </Border>
+                                                        </StackPanel>
+                                                        <Button Grid.Column="1" Content="↺ Varsayılanlara Dön" Click="ResetHotkeys_Click"
+                                                                Style="{StaticResource CyberButton}" Padding="10,5" FontSize="10.5"/>
+                                                    </Grid>
+                                                    <TextBlock Text="Her eylem için 'Değiştir'e basıp istediğiniz tuş kombinasyonuna basın. [Esc] iptal eder."
+                                                               Foreground="{StaticResource TextMutedBrush}" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,10"/>
+                                                    <ItemsControl x:Name="HotkeyList">
+                                                        <ItemsControl.ItemTemplate>
+                                                            <DataTemplate>
+                                                                <Border Background="#121626" CornerRadius="7" Padding="10,7" Margin="0,0,0,5" BorderBrush="#222C46" BorderThickness="1">
+                                                                    <Grid>
+                                                                        <Grid.ColumnDefinitions>
+                                                                            <ColumnDefinition Width="*"/>
+                                                                            <ColumnDefinition Width="Auto"/>
+                                                                            <ColumnDefinition Width="Auto"/>
+                                                                        </Grid.ColumnDefinitions>
+                                                                        <TextBlock Grid.Column="0" Text="{Binding Label}" Foreground="{StaticResource TextDimBrush}"
+                                                                                   FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                                                        <Border Grid.Column="1" Background="#0C0F1D" BorderBrush="#2D3748" BorderThickness="1"
+                                                                                CornerRadius="5" Padding="10,4" Margin="10,0" VerticalAlignment="Center" MinWidth="118">
+                                                                            <TextBlock Text="{Binding Gesture}" Foreground="#00F0FF" FontFamily="Consolas"
+                                                                                       FontSize="11.5" FontWeight="Bold" HorizontalAlignment="Center"/>
+                                                                        </Border>
+                                                                        <Button Grid.Column="2" Content="{Binding ButtonText}" Tag="{Binding ActionId}"
+                                                                                Click="ChangeHotkey_Click" Style="{StaticResource CyberButton}"
+                                                                                Padding="10,4" FontSize="10.5" MinWidth="78"/>
+                                                                    </Grid>
+                                                                </Border>
+                                                            </DataTemplate>
+                                                        </ItemsControl.ItemTemplate>
+                                                    </ItemsControl>
+                                                    <TextBlock x:Name="HotkeyFeedbackText" Text="" Foreground="#F59E0B" FontSize="11" Margin="0,4,0,0" TextWrapping="Wrap"/>
+                                                </StackPanel>
                                             </Border>
 
                                             <!-- Teknik Donanım Parametreleri -->

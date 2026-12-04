@@ -156,9 +156,31 @@ Uygulama içerisinde 9 kategori altında organize edilmiş 50'den fazla donanım
 
 ### 9. Özel, Oyun & Ses Modları
 * **Oyun Modu (Gaming Mode):** FPS, MOBA ve Yarış önayarları; aktif tuşlar vurgulanır.
-* **Ses Reaktif (Audio Visualizer):** Windows WASAPI Loopback 16 logaritmik frekans sütunu.
+* **Ses Reaktif (Audio Visualizer):** Windows ses çıkışına (WASAPI loopback) reaktif 16 logaritmik frekans sütunu.
 * **Özel Per-Key Boyama (Static Painter):** Sürükle-bırak destekli çoklu tuş boyama haritası.
 * **Işıkları Kapat (Off / Blackout):** Sıfır CPU tüketimiyle tüm LED'leri söndürür.
+
+### 11. Global Kısayollar (Keybinds) & Işık Kontrolü
+Sistem geneli (`RegisterHotKey`) çalışan, oyun içinde de tetiklenen 5 eylem. **Sistem & Kilit Yönetimi** sekmesinden her eylem için yeni tuş kombinasyonu atanabilir, `Esc` ile iptal edilir, tek tuşla fabrika varsayılanlarına dönülebilir.
+
+| Eylem | Varsayılan | Açıklama |
+| :--- | :--- | :--- |
+| Işıkları Aç / Kapat | `Ctrl+Alt+L` | Son parlaklığı hatırlayarak tam karartma / geri açma |
+| Parlaklığı Artır | `Ctrl+Alt+Up` | +%10 (100'de sınırlanır) |
+| Parlaklığı Azalt | `Ctrl+Alt+Down` | -%10 (0'da sınırlanır) |
+| Sonraki Efekt | `Ctrl+Alt+Right` | Aktif kategori listesinde ileri |
+| Önceki Efekt | `Ctrl+Alt+Left` | Aktif kategori listesinde geri |
+
+Ek olarak başlık çubuğundaki 💡/🔌 butonu ve tepsi menüsündeki "Işıkları Aç/Kapat" öğesi aynı davranışı paylaşır. Kısayollar `mrspycc_config.json` içinde `Hotkeys` sözlüğünde saklanır; başka bir uygulama tarafından kullanılan kombinasyonlar arayüzde ⚠ ile işaretlenir.
+
+### 12. Ses Yakalama Motoru ve Geri Dönüş (Fallback) Mimarisi
+Bazı Windows kurulumlarında (sürücü, gizlilik ilkesi veya sanallaştırma kısıtları) `IAudioCaptureClient` arayüzü `E_NOINTERFACE` ile reddedilir; bu durumda eski sürümler sessizce **sahte rastgele gürültü** üretiyordu (müzikle alakasız, durunca sönmeyen barlar). Yeni motor üç kademeli çalışır:
+
+1. **WASAPI Loopback + Radix-2 FFT** — gerçek 16 bant logaritmik spektrum (float/PCM/24-bit desteklenir).
+2. **IAudioMeterInformation** — gerçek tepe (peak) genliğiyle sürülen, attack/release davranışlı spektrum sentezi. Cihazın gerçek ses seviyesini takip eder; müzik durunca sıfıra iner.
+3. **Kullanılamıyor** — sahte veri ÜRETİLMEZ; arayüzde turuncu `⚠ Kullanılamıyor` rozeti gösterilir ve 15 saniyede bir otomatik yeniden denenir ("Yeniden Dene" butonuyla anında).
+
+Aktif motor **Sistem & Kilit Yönetimi** sekmesinde `✓ Gerçek Spektrum` / `✓ Genlik Ölçer` / `⚠ Kullanılamıyor` olarak şeffafça raporlanır.
 
 ### 10. Evrensel Renk, Çift Renk, Stüdyo Paleti ve RGB İşleme Motoru (`GlobalColorProcessor`)
 Mevcut 47+ efektin tamamında (ve gelecekte eklenecek tüm `IEffect` sınıflarında) çalışan sıfır bellek tahsisatlı (zero-allocation) gerçek zamanlı renk ve spektrum motoru:

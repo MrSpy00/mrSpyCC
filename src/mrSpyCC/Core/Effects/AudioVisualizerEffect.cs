@@ -19,7 +19,7 @@ public sealed class AudioVisualizerEffect : EffectBase
 
     public VisualizerMode Mode { get; set; } = VisualizerMode.EqualizerBars;
     public double Sensitivity { get; set; } = 1.8;
-    public int PaletteIndex { get; set; } = 1; // 0=Rainbow, 1=Cyberpunk, 2=Sunset
+    public int PaletteIndex { get; set; } = 1; // 0=Rainbow, 1=Cyberpunk, 2=Sunset, 3=Ocean
 
     private readonly WasapiAudioCapture _audioCapture;
     private readonly float[] _bands = new float[16];
@@ -48,6 +48,7 @@ public sealed class AudioVisualizerEffect : EffectBase
         {
             1 => CyberpunkPalette,
             2 => SunsetPalette,
+            3 => OceanPalette,
             _ => RainbowPalette
         };
 

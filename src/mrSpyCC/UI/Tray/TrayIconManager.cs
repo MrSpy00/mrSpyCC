@@ -104,12 +104,20 @@ public sealed class TrayIconManager : IDisposable
     private bool _isRetryRunning;
     private bool _isDisposed;
     private ContextMenu? _contextMenu;
+    private MenuItem? _lightsMenuItem;
 
     // Win32 ikon referansı çöp toplayıcı tarafından silinmemesi için nesne ömrü boyunca tutulur
     private System.Drawing.Icon? _iconHolder;
 
     public event Action? ToggleLightsRequested;
     public event Action? ExitRequested;
+
+    /// <summary>Tepsi menüsündeki ışık öğesini mevcut duruma göre günceller.</summary>
+    public void SetLightsState(bool isOn)
+    {
+        if (_lightsMenuItem == null) return;
+        _lightsMenuItem.Header = isOn ? "🔌  Işıkları Kapat" : "💡  Işıkları Aç";
+    }
 
     public TrayIconManager(Window window)
     {
@@ -188,6 +196,7 @@ public sealed class TrayIconManager : IDisposable
             Template = itemTemplate
         };
         itemToggle.Click += (s, e) => ToggleLightsRequested?.Invoke();
+        _lightsMenuItem = itemToggle;
 
         var itemLock = new MenuItem
         {

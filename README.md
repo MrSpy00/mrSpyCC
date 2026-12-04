@@ -75,6 +75,28 @@ Resmi üretici yazılımlarının (Control Center / GCUBridge) ağır bellek tü
 * **Explorer Çökme Korumalı Sistem Tepsisi:** Windows kabuğu veya `explorer.exe` yeniden başladığında tepsiyi otomatik onarma.
 * **Zero-Allocation Optimizasyonu:** Ses gerektirmeyen modlarda FFT motorunu uyutarak sıfır arka plan CPU tüketimi.
 
+### ⌨️ 6. Global Kısayollar & Anlık Işık Kontrolü
+Oyun içinde de çalışan sistem geneli kısayollar; her biri arayüzden yeniden atanabilir.
+
+| Eylem | Varsayılan | Açıklama |
+| :--- | :--- | :--- |
+| Işıkları Aç / Kapat | `Ctrl+Alt+L` | Son parlaklığı hatırlayarak tam karartma / geri açma |
+| Parlaklığı Artır | `Ctrl+Alt+Up` | +%10 |
+| Parlaklığı Azalt | `Ctrl+Alt+Down` | -%10 |
+| Sonraki Efekt | `Ctrl+Alt+Right` | Kategori listesinde ileri |
+| Önceki Efekt | `Ctrl+Alt+Left` | Kategori listesinde geri |
+
+Başlık çubuğundaki 💡/🔌 butonu ve tepsi menüsü de aynı işi yapar. Kombinasyonlar `mrspycc_config.json` içinde saklanır; başka uygulamayla çakışan atamalar arayüzde ⚠ ile işaretlenir.
+
+### 🎵 7. Çok Kademeli Ses Motoru (Dayanıklı Fallback)
+Bazı Windows kurulumlarında WASAPI loopback erişimi reddedilir. Motor üç kademede çalışır ve **hiçbir zaman sahte veri üretmez**:
+
+1. **WASAPI Loopback + FFT** — gerçek 16 bant logaritmik spektrum (float / 16-24-32 bit PCM).
+2. **IAudioMeterInformation** — gerçek tepe genliğiyle sürülen, attack/release davranışlı spektrum.
+3. **Kullanılamıyor** — arayüzde `⚠ Kullanılamıyor` rozeti, 15 sn'de bir otomatik yeniden deneme.
+
+Aktif motor Sistem sekmesinde `✓ Gerçek Spektrum` / `✓ Genlik Ölçer` / `⚠ Kullanılamıyor` olarak şeffafça gösterilir.
+
 ---
 
 ## 📦 Kaynak Koddan Derleme
@@ -149,6 +171,28 @@ Developed by **[aegisSoft](https://aegissoft.com.tr)** and **[mrSpy](https://git
 * **Hybrid Auto-Start:** UAC-bypassing Windows Task Scheduler task (`mrSpyCC_AutoStart`) synchronized with Task Manager Startup items.
 * **Crash-Resilient System Tray:** Re-registers tray icons automatically if Windows Explorer restarts.
 * **Zero-Allocation Architecture:** Automatically suspends audio capturing and WPF dispatching when minimized or idle.
+
+### ⌨️ 6. Global Hotkeys & Instant Light Control
+System-wide hotkeys that keep working in-game, each rebindable from the UI.
+
+| Action | Default | Description |
+| :--- | :--- | :--- |
+| Toggle Lights | `Ctrl+Alt+L` | Full blackout / restore, remembers last brightness |
+| Brightness Up | `Ctrl+Alt+Up` | +10% |
+| Brightness Down | `Ctrl+Alt+Down` | -10% |
+| Next Effect | `Ctrl+Alt+Right` | Forward in the active category |
+| Previous Effect | `Ctrl+Alt+Left` | Backward in the active category |
+
+The header 💡/🔌 button and tray menu share the same behavior. Bindings persist in `mrspycc_config.json`; conflicting assignments are flagged with ⚠ in the UI.
+
+### 🎵 7. Multi-Stage Audio Engine (Resilient Fallback)
+Some Windows configurations refuse WASAPI loopback access. The engine degrades in three stages and **never fabricates data**:
+
+1. **WASAPI Loopback + FFT** — real 16-band logarithmic spectrum (float / 16-24-32 bit PCM).
+2. **IAudioMeterInformation** — attack/release spectrum driven by the real peak level of the endpoint.
+3. **Unavailable** — an honest `⚠ Unavailable` badge with automatic retry every 15 s.
+
+The active engine is reported transparently in the System tab as `✓ Real Spectrum` / `✓ Peak Meter` / `⚠ Unavailable`.
 
 ---
 

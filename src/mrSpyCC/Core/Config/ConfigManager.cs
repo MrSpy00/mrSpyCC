@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text.Json;
+using mrSpyCC.Core.Input;
 
 namespace mrSpyCC.Core.Config;
 
@@ -17,10 +18,55 @@ public static class ConfigManager
     {
         get
         {
-            string? exe = Environment.ProcessPath;
-            string dir = string.IsNullOrEmpty(exe) ? AppContext.BaseDirectory : (Path.GetDirectoryName(exe) ?? AppContext.BaseDirectory);
+            // Taşınabilirlik: config HER ZAMAN uygulamanın gerçek dizininde olmalı.
+            // Environment.ProcessPath, "dotnet mrSpyCC.dll" ile çalıştırıldığında dotnet.exe'yi
+            // döndürür ve config'i C:\Program Files\dotnet içine yazar. Bu yüzden önce
+            // gerçek assembly konumunu (AppContext.BaseDirectory) kullanırız.
+            string dir = ResolvePortableDirectory();
             return Path.Combine(dir, "mrspycc_config.json");
         }
+    }
+
+    private static string ResolvePortableDirectory()
+    {
+        // 1. Single-file publish: exe'nin bulunduğu klasör
+        string? processPath = Environment.ProcessPath;
+        if (!string.IsNullOrEmpty(processPath))
+        {
+            string processName = Path.GetFileNameWithoutExtension(processPath);
+            bool isDotnetHost = processName.Equals("dotnet", StringComparison.OrdinalIgnoreCase);
+
+            if (!isDotnetHost)
+            {
+                string? processDir = Path.GetDirectoryName(processPath);
+                if (!string.IsNullOrEmpty(processDir) && !IsDotnetInstallDirectory(processDir))
+                {
+                    return processDir;
+                }
+            }
+        }
+
+        // 2. dotnet host veya tanınmayan konum: assembly dizini
+        string baseDir = AppContext.BaseDirectory;
+        if (!string.IsNullOrEmpty(baseDir) && !IsDotnetInstallDirectory(baseDir))
+        {
+            return baseDir;
+        }
+
+        // 3. Son çare: kullanıcı profilinde kalıcı bir klasör
+        string fallback = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "mrSpyCC");
+        try { Directory.CreateDirectory(fallback); } catch { }
+        return fallback;
+    }
+
+    private static bool IsDotnetInstallDirectory(string directory)
+    {
+        // dotnet kurulum/çalışma zamanı klasörlerine yazmayı engelle
+        if (directory.Contains(@"\Program Files\dotnet", StringComparison.OrdinalIgnoreCase)) return true;
+        if (directory.Contains(@"\Program Files (x86)\dotnet", StringComparison.OrdinalIgnoreCase)) return true;
+        return File.Exists(Path.Combine(directory, "dotnet.exe"));
     }
 
     public static AppConfig LoadConfig()
@@ -31,16 +77,42 @@ public static class ConfigManager
             {
                 string json = File.ReadAllText(ConfigFilePath);
                 var cfg = JsonSerializer.Deserialize<AppConfig>(json, JsonOptions);
-                if (cfg != null && cfg.Profiles.Count > 0)
+                if (cfg != null)
                 {
+                    // Eski sürüm config dosyalarında bu alanlar yok → varsayılanlarla onar
                     cfg.FavoriteEffectIds ??= ["wave", "reactive", "fluid", "black_hole"];
+                    if (cfg.Hotkeys == null || cfg.Hotkeys.Count == 0)
+                    {
+                        cfg.Hotkeys = HotkeyActions.CreateDefaults();
+                    }
+                    else
+                    {
+                        // Eksik eylem kimliklerini varsayılanla tamamla (yeni sürümde eklenen eylemler)
+                        var defaults = HotkeyActions.CreateDefaults();
+                        foreach (var kv in defaults)
+                        {
+                            if (!cfg.Hotkeys.ContainsKey(kv.Key))
+                            {
+                                cfg.Hotkeys[kv.Key] = kv.Value;
+                            }
+                        }
+                    }
+                    if (cfg.LastNonZeroBrightness <= 0) cfg.LastNonZeroBrightness = 100;
+
+                    // Profil listesi boşsa varsayılan profilleri geri yükle, kullanıcı kısayollarını koru
+                    if (cfg.Profiles == null || cfg.Profiles.Count == 0)
+                    {
+                        cfg.Profiles = CreateDefaultConfig().Profiles;
+                        cfg.ActiveProfile = cfg.Profiles[0].Name;
+                    }
+
                     return cfg;
                 }
             }
         }
         catch
         {
-            // Fall back to default
+            // Bozuk config → varsayılana dön
         }
 
         return CreateDefaultConfig();

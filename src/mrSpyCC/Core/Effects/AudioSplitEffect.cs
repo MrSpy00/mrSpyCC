@@ -79,12 +79,15 @@ public sealed class AudioSplitEffect : EffectBase
             }
             else
             {
+                // F tuşları / üst satırlar: tiz bant (treble) + sütuna göre parıltı
                 int bandIdx = Math.Clamp(key.Col % 5 + 11, 11, 15);
                 float keyTreble = Math.Clamp(_bands[bandIdx] * (float)Sensitivity, 0f, 1f);
+                // Üst satır ortalamasını da harmanla ki tiz enerjisi dağınık kalsın
+                float blend = Math.Clamp((keyTreble * 0.7f) + (treble * 0.3f), 0f, 1f);
 
-                byte r = (byte)(keyTreble * 255);
-                byte g = (byte)(keyTreble * 225);
-                byte b = (byte)(keyTreble * 130);
+                byte r = (byte)(blend * 255);
+                byte g = (byte)(blend * 225);
+                byte b = (byte)(blend * 130);
                 keyColor = new ColorRgb(r, g, b);
             }
 

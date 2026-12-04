@@ -96,6 +96,9 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     private EffectItemViewModel? _selectedEffectItem;
 
     public event Action? ProfileOrEffectStateRestored;
+    public event Action<bool>? LightsToggled;
+    public event Action? HotkeysChanged;
+    public event Action? AudioStatusChanged;
 
     // 1. Temel / Klasik Efektler
     public StaticEffect Static { get; } = new();
@@ -179,6 +182,14 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     public AnimationEngine Engine => _engine;
     public GlobalColorProcessor ColorProcessor => _engine.ColorProcessor;
     public IEffect? ActiveEffect => _activeEffect;
+
+    /// <summary>Ses motorunun anlık durumu (gerçek spektrum mu, genlik ölçer mi, yok mu).</summary>
+    public string AudioEngineStatusText => _audioCapture.StatusText;
+    public bool AudioEngineIsReal => _audioCapture.IsSpectrumReal;
+    public bool AudioEngineAvailable => _audioCapture.Mode != AudioCaptureMode.Unavailable;
+
+    public void RetryAudioCapture() => _audioCapture.RequestRetry();
+
 
     // Universal Global Color, Dual-Color, Palette & RGB Engine Properties
     public EffectColorMode ActiveColorMode
@@ -362,13 +373,108 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         get => _brightness;
         set
         {
-            if (SetField(ref _brightness, value))
+            int clamped = Math.Clamp(value, 0, 100);
+            if (SetField(ref _brightness, clamped))
             {
-                _device.Brightness = value;
+                _device.Brightness = clamped;
+                if (clamped > 0)
+                {
+                    _config.LastNonZeroBrightness = clamped;
+                }
                 SaveCurrentState();
             }
         }
     }
+
+    /// <summary>Işıkları tamamen kapatır / son bilinen parlaklığa geri açar.</summary>
+    public bool ToggleLights()
+    {
+        if (_brightness > 0)
+        {
+            _config.LastNonZeroBrightness = _brightness;
+            Brightness = 0;
+            return false;
+        }
+
+        Brightness = Math.Clamp(_config.LastNonZeroBrightness, 1, 100);
+        return true;
+    }
+
+    public bool LightsOn => _brightness > 0;
+
+    /// <summary>Kısayol/tepsi ile ışık değişimini UI'ya bildirir.</summary>
+    public void OnLightsToggledByHotkey(bool isOn)
+    {
+        OnPropertyChanged(nameof(LightsOn));
+        OnPropertyChanged(nameof(Brightness));
+        LightsToggled?.Invoke(isOn);
+    }
+
+    public void AdjustBrightness(int delta)
+    {
+        Brightness = Math.Clamp(_brightness + delta, 0, 100);
+    }
+
+    /// <summary>Global kısayol eylemini çalıştırır.</summary>
+    public void ExecuteHotkeyAction(string actionId)
+    {
+        switch (actionId)
+        {
+            case HotkeyActions.ToggleLights:
+                ToggleLights();
+                OnLightsToggledByHotkey(LightsOn);
+                break;
+
+            case HotkeyActions.BrightnessUp:
+                AdjustBrightness(10);
+                break;
+
+            case HotkeyActions.BrightnessDown:
+                AdjustBrightness(-10);
+                break;
+
+            case HotkeyActions.NextEffect:
+                CycleEffect(+1);
+                break;
+
+            case HotkeyActions.PrevEffect:
+                CycleEffect(-1);
+                break;
+        }
+    }
+
+    /// <summary>Filtrelenmiş listede sıradaki/önceki efekte geçer.</summary>
+    public void CycleEffect(int direction)
+    {
+        if (FilteredEffects.Count == 0) return;
+
+        int index = _selectedEffectItem == null ? -1 : FilteredEffects.IndexOf(_selectedEffectItem);
+        int next = index < 0
+            ? 0
+            : ((index + direction) % FilteredEffects.Count + FilteredEffects.Count) % FilteredEffects.Count;
+
+        SelectedEffectItem = FilteredEffects[next];
+    }
+
+    /// <summary>Kısayol haritasını kalıcı yapar ve yeniden uygulanmasını ister.</summary>
+    public void UpdateHotkey(string actionId, string gesture)
+    {
+        _config.Hotkeys[actionId] = gesture;
+        ConfigManager.SaveConfig(_config);
+        HotkeysChanged?.Invoke();
+    }
+
+    public void ResetHotkeysToDefaults()
+    {
+        _config.Hotkeys = HotkeyActions.CreateDefaults();
+        ConfigManager.SaveConfig(_config);
+        HotkeysChanged?.Invoke();
+    }
+
+    public IReadOnlyDictionary<string, string> HotkeyBindings => _config.Hotkeys;
+
+    public string GetHotkey(string actionId)
+        => _config.Hotkeys.TryGetValue(actionId, out string? gesture) ? gesture : string.Empty;
 
     public int SelectedCategoryIndex
     {
@@ -440,6 +546,19 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
             }
         };
         _audioCapture = new WasapiAudioCapture();
+        _audioCapture.StatusChanged += () =>
+        {
+            try
+            {
+                Application.Current?.Dispatcher?.InvokeAsync(() =>
+                {
+                    OnPropertyChanged(nameof(AudioEngineStatusText));
+                    OnPropertyChanged(nameof(AudioEngineIsReal));
+                    AudioStatusChanged?.Invoke();
+                });
+            }
+            catch { }
+        };
         _audioCapture.Start();
 
         Visualizer = new AudioVisualizerEffect(_audioCapture);
@@ -711,7 +830,8 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     {
         _activeEffect = effect;
 
-        // Only wake WASAPI audio capture & FFT when an audio-reactive effect is active
+        // WASAPI/FFT motorunu YALNIZCA ses tüketmeyen efektlerde uyut (CPU tasarrufu).
+        // Müzik ile RGB çalışmıyor hatasının kök nedeni: tüketici bayrağı yanlış yönetiliyordu.
         _audioCapture.IsActiveConsumer = effect is AudioVisualizerEffect or AudioSplitEffect or MoodCreatureEffect;
 
         if (SupportsGenericSpeed(effect))
@@ -918,7 +1038,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         // 5. Restore Audio Visualizer Effect
         Visualizer.Mode = (AudioVisualizerEffect.VisualizerMode)Math.Clamp(profile.VisualizerMode, 0, 2);
         Visualizer.Sensitivity = Math.Clamp(profile.VisualizerSensitivity, 0.5, 4.0);
-        Visualizer.PaletteIndex = Math.Clamp(profile.VisualizerPalette, 0, 2);
+        Visualizer.PaletteIndex = Math.Clamp(profile.VisualizerPalette, 0, 3);
 
         // 6. Restore Gaming, Flame, Matrix, DigitalRain, Party
         GamingMode.Preset = (GamingModeEffect.GamePreset)Math.Clamp(profile.GamingPreset, 0, 2);
@@ -1228,9 +1348,23 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     private void DoSaveConfig()
     {
         var profile = _config.Profiles.Find(p => p.Name.Equals(_config.ActiveProfile, StringComparison.OrdinalIgnoreCase));
-        if (profile != null && _activeEffect != null)
+        if (profile != null)
         {
-            SnapshotStateToProfile(profile);
+            // Aktif efekt yoksa bile parlaklık/kısayol gibi ayarların kaybolmaması gerekir
+            if (_activeEffect != null)
+            {
+                SnapshotStateToProfile(profile);
+            }
+            else if (profile.Brightness != _brightness)
+            {
+                profile.Brightness = _brightness;
+            }
+
+            System.Threading.Tasks.Task.Run(() => ConfigManager.SaveConfig(_config));
+        }
+        else
+        {
+            // Profil bulunamadıysa yapılandırmayı yine de yaz (favoriler, kısayollar, oto-başlat)
             System.Threading.Tasks.Task.Run(() => ConfigManager.SaveConfig(_config));
         }
     }
