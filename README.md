@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/MrSpy00/mrSpyCC/releases"><img src="https://img.shields.io/badge/S%C3%BCr%C3%BCm-v1.0_PRO-8A2BE2?style=for-the-badge&logo=windows&logoColor=white" alt="Version v1.0 PRO"></a>
+  <a href="https://github.com/MrSpy00/mrSpyCC/releases"><img src="https://img.shields.io/badge/S%C3%BCr%C3%BCm-1.1.0-8A2BE2?style=for-the-badge&logo=windows&logoColor=white" alt="Version 1.1.0"></a>
   <a href="https://github.com/MrSpy00/mrSpyCC/blob/main/LICENSE"><img src="https://img.shields.io/badge/Lisans-MIT-00E676?style=for-the-badge" alt="License MIT"></a>
   <a href="https://dotnet.microsoft.com/download/dotnet/10.0"><img src="https://img.shields.io/badge/.NET-10.0_WPF-512BD4?style=for-the-badge&logo=dotnet&logoColor=white" alt=".NET 10 WPF"></a>
   <a href="https://aegissoft.com.tr"><img src="https://img.shields.io/badge/Geli%C5%9Ftirici-aegisSoft-7C4DFF?style=for-the-badge" alt="aegisSoft"></a>
@@ -29,7 +29,7 @@
 
 ## ⚡ Genel Bakış ve Amaç
 
-**mrSpyCC PRO v1.0**, Tongfang / AiStone kasalı oyuncu dizüstü bilgisayarlarında (Game Garaj Slayer serisi, XMG Apex 16 Max, Schenker, Medion Erazer Major vb.) yer alan **ITE8291 USB HID RGB klavye denetleyicisini** (`VID_048D / PID_600B / MI_01`) yönetmek üzere **[aegisSoft](https://aegissoft.com.tr)** ve **[mrSpy](https://github.com/MrSpy00)** tarafından C# / .NET 10 ve saf Win32 API'leri ile geliştirilmiş bağımsız bir kontrol merkezidir.
+**mrSpyCC 1.1.0**, Tongfang / AiStone kasalı oyuncu dizüstü bilgisayarlarında (Game Garaj Slayer serisi, XMG Apex 16 Max, Schenker, Medion Erazer Major vb.) yer alan **ITE8291 USB HID RGB klavye denetleyicisini** (`VID_048D / PID_600B / MI_01`) yönetmek üzere **[aegisSoft](https://aegissoft.com.tr)** ve **[mrSpy](https://github.com/MrSpy00)** tarafından C# / .NET 10 ve saf Win32 API'leri ile geliştirilmiş bağımsız bir kontrol merkezidir.
 
 Resmi üretici yazılımlarının (Control Center / GCUBridge) ağır bellek tüketimini, düşük FPS animasyon takılmalarını ve hantal arayüzünü tamamen ortadan kaldırır. Bilgisayara hiçbir ek kütüphane veya runtime kurulumu gerektirmeyen **tek bir taşınabilir `.exe` (Portable Single-File)** olarak çalışır; kayıt defterinde çöp bırakmaz.
 
@@ -130,7 +130,7 @@ dotnet publish src\mrSpyCC\mrSpyCC.csproj -c Release -r win-x64 --self-contained
 
 ## ⚡ Overview & Purpose
 
-**mrSpyCC v1.0** is a control center and RGB hardware engine for Tongfang / AiStone barebone laptops (Game Garaj Slayer series, XMG Apex 16 Max, Schenker, Medion Erazer Major, etc.) equipped with the **ITE8291 USB HID RGB keyboard controller** (`VID_048D / PID_600B / MI_01`).
+**mrSpyCC 1.1.0** is a control center and RGB hardware engine for Tongfang / AiStone barebone laptops (Game Garaj Slayer series, XMG Apex 16 Max, Schenker, Medion Erazer Major, etc.) equipped with the **ITE8291 USB HID RGB keyboard controller** (`VID_048D / PID_600B / MI_01`).
 
 Developed by **[aegisSoft](https://aegissoft.com.tr)** and **[mrSpy](https://github.com/MrSpy00)** in C# / .NET 10 with pure Win32 Core APIs, mrSpyCC eliminates the heavy background footprint, low frame-rate stutter, and bloat of OEM software (Control Center / GCUBridge). It runs as a **single, portable, self-contained executable** with zero external dependencies and zero registry pollution.
 

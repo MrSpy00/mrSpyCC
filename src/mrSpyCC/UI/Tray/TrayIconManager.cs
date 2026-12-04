@@ -170,7 +170,7 @@ public sealed class TrayIconManager : IDisposable
 
         var titleItem = new MenuItem
         {
-            Header = "⚡ mrSpyCC PRO — aegisSoft",
+            Header = "⚡ mrSpyCC — aegisSoft",
             FontWeight = FontWeights.Bold,
             FontSize = 12.5,
             Foreground = new SolidColorBrush(Color.FromRgb(192, 132, 252)),
@@ -329,7 +329,7 @@ public sealed class TrayIconManager : IDisposable
             uFlags = NIF_MESSAGE | NIF_ICON | NIF_TIP,
             uCallbackMessage = WM_TRAYICON,
             hIcon = hIcon,
-            szTip = "mrSpyCC PRO — aegisSoft"
+            szTip = "mrSpyCC — aegisSoft"
         };
 
         _isCreated = Shell_NotifyIcon(NIM_ADD, ref nid);

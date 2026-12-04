@@ -6,7 +6,7 @@
         xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
         xmlns:controls="clr-namespace:mrSpyCC.UI.Controls"
         mc:Ignorable="d"
-        Title="mrSpyCC PRO v1.1 — aegisSoft"
+        Title="mrSpyCC v1.1.0 — aegisSoft"
         Icon="pack://application:,,,/resources/app.ico"
         Height="950" Width="1460" MinHeight="660" MinWidth="1040"
         WindowStartupLocation="CenterScreen"
@@ -551,10 +551,7 @@
                         <StackPanel VerticalAlignment="Center">
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Text="mrSpyCC" FontSize="17" FontWeight="Bold" Foreground="#F8FAFC"/>
-                                <Border Background="#7C3AED" CornerRadius="4" Padding="5,1" Margin="6,2,0,0" VerticalAlignment="Center">
-                                    <TextBlock Text="PRO" FontSize="10" FontWeight="Bold" Foreground="#FFFFFF"/>
-                                </Border>
-                                <TextBlock Text="v1.0" FontSize="11" Foreground="#A855F7" FontWeight="SemiBold" Margin="6,3,0,0"/>
+                                <TextBlock Text="v1.1.0" FontSize="11" Foreground="#A855F7" FontWeight="SemiBold" Margin="6,3,0,0"/>
                                 <TextBlock Text="by aegisSoft" FontSize="11" Foreground="{StaticResource TextMutedBrush}" Margin="8,3,0,0"/>
                             </StackPanel>
                             <TextBlock Text="ITE8291 USB HID RGB &amp; Hardware Control Engine" FontSize="10.5" Foreground="{StaticResource TextMutedBrush}"/>
@@ -620,7 +617,7 @@
 
                         <!-- Settings Gear Button -->
                         <Button x:Name="SettingsGearBtn" Click="SettingsGearBtn_Click" Width="34" Height="30" Margin="0,0,12,0" Background="Transparent"
-                                BorderThickness="0" Cursor="Hand" Foreground="#CBD5E1" Content="⚙" FontSize="14" ToolTip="mrSpyCC PRO Hakkında &amp; Sistem Bilgisi">
+                                BorderThickness="0" Cursor="Hand" Foreground="#CBD5E1" Content="⚙" FontSize="14" ToolTip="mrSpyCC Hakkında &amp; Sistem Bilgisi">
                             <Button.Template>
                                 <ControlTemplate TargetType="Button">
                                     <Border x:Name="Bg" CornerRadius="6" Background="{TemplateBinding Background}">
@@ -1658,10 +1655,7 @@
                                 <StackPanel VerticalAlignment="Center">
                                     <StackPanel Orientation="Horizontal">
                                         <TextBlock Text="mrSpyCC" FontSize="18" FontWeight="Bold" Foreground="#F8FAFC"/>
-                                        <Border Background="#7C3AED" CornerRadius="4" Padding="6,1" Margin="8,2,0,0" VerticalAlignment="Center">
-                                            <TextBlock Text="PRO" FontSize="10" FontWeight="Bold" Foreground="#FFFFFF"/>
-                                        </Border>
-                                        <TextBlock Text="v1.0" FontSize="12" Foreground="#A855F7" FontWeight="SemiBold" Margin="8,3,0,0"/>
+                                        <TextBlock Text="v1.1.0" FontSize="12" Foreground="#A855F7" FontWeight="SemiBold" Margin="8,3,0,0"/>
                                     </StackPanel>
                                     <TextBlock Text="Kapsamlı RGB &amp; Donanım Kontrol Merkezi" FontSize="11" Foreground="#94A3B8"/>
                                 </StackPanel>

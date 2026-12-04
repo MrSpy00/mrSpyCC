@@ -96,7 +96,7 @@ public partial class App : Application
 
         try
         {
-            SetCurrentProcessExplicitAppUserModelID("aegisSoft.mrSpyCC.PRO.v1");
+            SetCurrentProcessExplicitAppUserModelID("aegisSoft.mrSpyCC.v1");
         }
         catch { }
 

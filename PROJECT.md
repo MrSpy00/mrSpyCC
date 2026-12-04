@@ -7,14 +7,14 @@
 > **Resmi Web Sitesi / Domain:** `https://aegissoft.com.tr`  
 > **Hedef Platform:** Windows 10 / 11 x64 (Tamamen taşınabilir tek `.exe`, kurulumsuz, sıfır kayıt defteri kirliliği)  
 > **Hedef Donanım:** Tongfang / AiStone / Game Garaj barebone dizüstü bilgisayarlar (ITE8291 Klavye Kontrolcüsü — `VID_048D / PID_600B / MI_01`)  
-> **Derleme Ortamı:** .NET 10 SDK (`v10.0.402`), C# 13/14, WPF, Win32 Core APIs  
-> **Durum:** v1.0 PRO TAMAMLANDI VE YAYINLANDI (PORTABLE SINGLE-FILE EXE)
+> **Derleme Ortamı:** .NET 11 SDK (`11.0.100`), `net10.0-windows` hedefi, C# 13/14, WPF, Win32 Core APIs  
+> **Durum:** v1.1.0 TAMAMLANDI VE YAYINLANDI (PORTABLE SINGLE-FILE EXE)
 
 ---
 
 ## 1. Projeye Genel Bakış ve Amaç
 
-`mrSpyCC PRO v1.0`, Game Garaj Slayer, XMG Apex 16 Max, Schenker, Medion Erazer Major ve AiStone barebone kasalı dizüstü bilgisayarlarda yer alan **ITE8291 USB HID RGB klavye kontrolcüsünü** yöneten, açık kaynak `Better RGB` projesinin kanıtlanmış donanım protokolünü temel alıp onu yeni nesil bir kontrol merkezine, oyun alanına ve yaşayan siber canlılar ekosistemine dönüştüren kurumsal düzeyde bir yazılımdır.
+`mrSpyCC 1.1.0`, Game Garaj Slayer, XMG Apex 16 Max, Schenker, Medion Erazer Major ve AiStone barebone kasalı dizüstü bilgisayarlarda yer alan **ITE8291 USB HID RGB klavye kontrolcüsünü** yöneten, açık kaynak `Better RGB` projesinin kanıtlanmış donanım protokolünü temel alıp onu yeni nesil bir kontrol merkezine, oyun alanına ve yaşayan siber canlılar ekosistemine dönüştüren kurumsal düzeyde bir yazılımdır.
 
 ### Mevcut Yazılımların Sorunları ve Çözümlerimiz:
 1. **Orijinal Üretici Kontrol Merkezi (Control Center / GCUBridge):**
@@ -300,7 +300,7 @@ mrSpyCC/
      - *Sekme 3 (Profiller):* Özel kullanıcı profilleri (Ekle, Sil, Uygula), önceden tanımlanmış siber temalar (Cyberpunk 2077, Synthwave Neon, Matrix Hacker, Deep Ocean, Nordic Frost, Toxic Radiation).
 2. **Ayarlar Modalı (Dişli Çark):**
    - Başlık çubuğunun sağ üstündeki ayarlar çarkına tıklandığında açılan şık modal pencere.
-   - Sürüm bilgisi (`v1.0 PRO`), geliştirici (`mrSpy / aegisSoft`), hedef kontrolcü (`ITE8291`), resmi web sitesi (`https://aegissoft.com.tr`) ve GitHub deposu (`https://github.com/MrSpy00`) doğrudan tarayıcıda açılır linklerle sunulur.
+   - Sürüm bilgisi (`1.1.0`), geliştirici (`mrSpy / aegisSoft`), hedef kontrolcü (`ITE8291`), resmi web sitesi (`https://aegissoft.com.tr`) ve GitHub deposu (`https://github.com/MrSpy00`) doğrudan tarayıcıda açılır linklerle sunulur.
 3. **Görev Çubuğu, Bildirim Alanı (Tray) ve Kurşungeçirmez Oto-Başlatma Mimarisi:**
    - **Hibrit Oto-Başlatma (`Run` Registry + Görev Zamanlayıcı):** Hem Windows Görev Yöneticisi ("Başlangıç Uygulamaları" / `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` & `StartupApproved\Run`) listesinde görünür, hem de `\mrSpyCC_AutoStart` Görev Zamanlayıcı görevi ile UAC onayı sormadan Yönetici (HighestAvailable) yetkisinde başlar. Taşınabilir `.exe` farklı bir klasöre taşındığında yol kaydını otomatik onarır (`SyncAndRepairAutoStart`).
    - **Erken Açılış & Explorer Çökme Korumalı Sistem Tepsisi (`TrayIconManager`):** `--startup` parametresiyle gizli başladığında `WindowInteropHelper.EnsureHandle()` ile anında Win32 mesaj kancası ve sistem tepsisi ikonu oluşturur. Windows kabuğu henüz hazır değilse 20 kademeli arka plan retry döngüsü çalıştırır ve `TaskbarCreated` mesajını dinleyerek `explorer.exe` yeniden başladığında ikonu otomatik geri yükler.
