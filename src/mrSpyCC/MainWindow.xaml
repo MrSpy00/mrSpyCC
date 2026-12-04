@@ -6,7 +6,7 @@
         xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
         xmlns:controls="clr-namespace:mrSpyCC.UI.Controls"
         mc:Ignorable="d"
-        Title="mrSpyCC PRO v1.0 — aegisSoft"
+        Title="mrSpyCC PRO v1.1 — aegisSoft"
         Icon="pack://application:,,,/resources/app.ico"
         Height="950" Width="1460" MinHeight="660" MinWidth="1040"
         WindowStartupLocation="CenterScreen"
